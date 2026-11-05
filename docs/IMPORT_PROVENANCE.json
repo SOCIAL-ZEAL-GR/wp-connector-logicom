@@ -1,0 +1,135 @@
+{
+  "imported_at": "2026-11-05",
+  "version": "0.1.0-preview.1",
+  "repository": "SOCIAL-ZEAL-GR/wp-connector-logicom",
+  "previous_main": "db7926edcca925e5f6d281237408f3819c1a4ebb",
+  "source_files": [
+    {
+      "path": "README.md",
+      "blob_sha": "30c39be6f7e4faaca4c565f01152ccfe088d87f6",
+      "size": 852
+    },
+    {
+      "path": "docs/Logicom_Test_Preview_Guide.md",
+      "blob_sha": "01b0c48c77f599f2b655dc5051313aa7da048970",
+      "size": 16544
+    },
+    {
+      "path": "docs/VALIDATION.json",
+      "blob_sha": "bc8a63c9858ded8d55e944a5f2036a47631fa124",
+      "size": 1267
+    },
+    {
+      "path": "examples/logicom-demo.xml",
+      "blob_sha": "0cb137c74bc0cd18acd8a0bc03c041a8b4da8f10",
+      "size": 6014
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/LICENSE.txt",
+      "blob_sha": "9efa6fbc962836e243e20f7f23db062e2c077d28",
+      "size": 17984
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/assets/admin.css",
+      "blob_sha": "029dbcb92461ef69aba6f3fcdeff2bd9072227d7",
+      "size": 5350
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/assets/admin.js",
+      "blob_sha": "a59700695c0ac58dc75e04bbc63b268564bd9f3b",
+      "size": 1802
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/includes/admin.php",
+      "blob_sha": "b987b1fe72e67e6e8d616e8feef32809b389f742",
+      "size": 19809
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/includes/api.php",
+      "blob_sha": "7c2254ba46a0d9d7513c3ac61cd880c1c2e81299",
+      "size": 5168
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/includes/bridge.php",
+      "blob_sha": "2cbb5e3a2a3e8b8724aac598d9afd285cb629e49",
+      "size": 20995
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/includes/catalog.php",
+      "blob_sha": "97e33dcb9ba65857158f9f1675ccf3e0e5780006",
+      "size": 7802
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/includes/license.php",
+      "blob_sha": "723901699644f55e97090aed49255d8d653f693c",
+      "size": 5840
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/includes/shared-admin.php",
+      "blob_sha": "6224e8b2d21eb2167a07e598b91b1285b2542cfe",
+      "size": 2940
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/includes/vault.php",
+      "blob_sha": "5d772d83323cc171ab67a00630220c02c00e31b1",
+      "size": 1630
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/readme.txt",
+      "blob_sha": "52f323891408ef327be161c0aafc0a157dfd3309",
+      "size": 2189
+    },
+    {
+      "path": "plugin/sz-logicom-bridge/sz-logicom-bridge.php",
+      "blob_sha": "6282e09167e2830c68bea3af53569c7ec746e920",
+      "size": 1161
+    },
+    {
+      "path": "tests/integration.php",
+      "blob_sha": "155778f286d5b45c57e417d2f3ed61a6a6a87d3d",
+      "size": 11004
+    },
+    {
+      "path": "tests/real-admin.php",
+      "blob_sha": "76e948432fdbd8929b70a992cea7c219b9e52cef",
+      "size": 1962
+    },
+    {
+      "path": "tests/real-wordpress.php",
+      "blob_sha": "638913ce7b99d1f827cfe6b5a54af334eb95ef0b",
+      "size": 2152
+    },
+    {
+      "path": "tests/wp-harness.php",
+      "blob_sha": "82123ff65363f482fbdf20d0a4b9335ee165b1bb",
+      "size": 5489
+    },
+    {
+      "path": "tools/issue-license.php",
+      "blob_sha": "a28850445fddf3eac891f944d3a63eeb9fd2511f",
+      "size": 3496
+    },
+    {
+      "path": "tools/package.py",
+      "blob_sha": "0f06dde1d2379d0f5597e1855a705a628d451cef",
+      "size": 1466
+    },
+    {
+      "path": "tools/verify-license.php",
+      "blob_sha": "3e81effdfccc28b51113121fffc0038df01c224b",
+      "size": 580
+    },
+    {
+      "path": "private/logicom-issuer-public.pem",
+      "blob_sha": "1e8601d7b0dc0b411805606f511fe6557e461218",
+      "size": 625
+    }
+  ],
+  "excluded": [
+    "licenses/brandshop.json",
+    "licenses/onething.json",
+    "plugin/sz-logicom-bridge/license.json",
+    "private/logicom-issuer-private.pem"
+  ],
+  "validation": "Every imported source blob SHA checked against the package; no deployment or new runtime test implied."
+}

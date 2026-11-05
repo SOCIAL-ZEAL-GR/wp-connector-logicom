@@ -1,0 +1,106 @@
+<?php
+set_error_handler(static function ($severity,$message,$file,$line) { if (!(error_reporting() & $severity)) return false; throw new ErrorException($message,0,$severity,$file,$line); });
+require __DIR__ . '/wp-harness.php';
+$count = 0;
+function ok($v,$label) { global $count; $count++; if (!$v) throw new RuntimeException('FAIL: '.$label); }
+function rejects($f,$label) { try { $f(); } catch(Throwable $e) { ok(true,$label); return; } ok(false,$label); }
+function complete() { SZ_Logicom_Bridge::start(); for($i=0;$i<10 && SZ_Logicom_Bridge::job()['status']==='running';$i++) SZ_Logicom_Bridge::work(); ok(SZ_Logicom_Bridge::job()['status']==='success','job completed'); }
+function queue_response($body,$code=200) { $GLOBALS['http_queue'][]=array('body'=>is_string($body)?$body:json_encode($body),'code'=>$code); }
+function delete_tree($path) { if (!is_dir($path)) return; foreach(scandir($path) as $p) { if($p==='.'||$p==='..') continue; $s=$path.'/'.$p; if(is_dir($s)) delete_tree($s); else unlink($s); } rmdir($path); }
+delete_tree(__DIR__.'/runtime');
+SZ_Logicom_Bridge::activate();
+ok(SZ_Logicom_Bridge::settings()['mode']==='demo','default Demo');
+ok(SZ_Logicom_Bridge::settings()['interval']===0,'default manual');
+ok(SZ_Logicom_License::current()['valid'],'domain license accepted');
+ok(SZ_Logicom_License::validate(__DIR__.'/../licenses/brandshop.json','staging.brandshop.gr')['valid'],'brandshop staging license');
+$lic=__DIR__.'/../plugin/sz-logicom-bridge/license.json';
+foreach(array('other.gr','onething.gr.evil.test','a.onething.gr','127.0.0.1') as $h) ok(!SZ_Logicom_License::validate($lic,$h)['valid'],'wrong domain rejected');
+$doc=json_decode(file_get_contents($lic),true); $payload=json_decode(base64_decode($doc['payload']),true); $payload['domains']=array('evil.test'); $doc['payload']=base64_encode(json_encode($payload));
+wp_mkdir_p(__DIR__.'/runtime'); file_put_contents(__DIR__.'/runtime/tampered.json',json_encode($doc));
+ok(SZ_Logicom_License::validate(__DIR__.'/runtime/tampered.json','evil.test')['code']==='signature_invalid','license tampering rejected');
+$key=openssl_pkey_get_private(file_get_contents(__DIR__.'/../private/logicom-issuer-private.pem'));
+$original=json_decode(base64_decode(json_decode(file_get_contents($lic),true)['payload']),true);
+foreach(array(array('expires_at'=>time()-1),array('product_id'=>'sz-oktabit-xml'),array('issued_at'=>time()+3600)) as $change) {
+ $raw=json_encode(array_merge($original,$change)); openssl_sign($raw,$sig,$key,OPENSSL_ALGO_SHA256); file_put_contents(__DIR__.'/runtime/signed-bad.json',json_encode(array('format'=>'social-zeal-license-v1','algorithm'=>'RSA-SHA256','payload'=>base64_encode($raw),'signature'=>base64_encode($sig))));
+ ok(!SZ_Logicom_License::validate(__DIR__.'/runtime/signed-bad.json','onething.gr')['valid'],'signed expired/wrong scope/future rejected');
+}
+ok(str_contains(SZ_Logicom_Bridge::test(),'Demo'),'demo connection check');
+ok(!$GLOBALS['http_calls'],'no external calls in demo');
+complete();
+$path=SZ_Logicom_Bridge::dir()['path'].'/logicom.xml';
+ok(is_file($path),'stable XML exists'); $initial=file_get_contents($path);
+ok(str_contains($initial,'environment="demo"')&&str_contains($initial,'test_data="1"'),'demo marked');
+ok(SZ_Logicom_Bridge::meta()['count']===6,'six normalized products');
+ok(str_contains($initial,'0000000000000'),'leading zero barcode retained');
+ok(str_contains($initial,'&amp; TEST &lt;μόνο&gt;'),'XML text escaped');
+ok(str_contains($initial,'1001.01'),'thousands normalized');
+ok(str_contains($initial,'<variants>')&&str_contains($initial,'<incoming>'),'variants and incoming retained');
+SZ_Logicom_Bridge::save(array('mode'=>'demo','scenario'=>'changed','interval'=>0)); complete();
+$d=SZ_Logicom_Bridge::meta()['diff'];
+ok($d['added']===1&&$d['changed']===2&&$d['removed']===1,'delta +1 ~2 -1');
+complete(); $d=SZ_Logicom_Bridge::meta()['diff']; ok($d['added']+$d['changed']+$d['removed']===0,'identical catalog delta zero');
+for($i=0;$i<11;$i++) complete();
+ok(count(glob(dirname($path).'/history/logicom-*.xml'))===10,'history capped at ten');
+$last=hash_file('sha256',$path);
+SZ_Logicom_Bridge::start(); SZ_Logicom_Bridge::work();
+rejects(static function(){SZ_Logicom_Bridge::start();},'overlapping start blocked');
+rejects(static function(){SZ_Logicom_Bridge::save(array());},'settings change during job blocked');
+SZ_Logicom_Bridge::cancel(); ok(SZ_Logicom_Bridge::job()['status']==='cancelled'&&hash_file('sha256',$path)===$last,'cancel keeps XML');
+$GLOBALS['host']='other.gr';
+rejects(static function(){SZ_Logicom_Bridge::start();},'wrong domain cannot start');
+rejects(static function(){SZ_Logicom_Bridge::test();},'wrong domain cannot test');
+$GLOBALS['host']='staging.onething.gr';
+SZ_Logicom_Bridge::start(); $GLOBALS['host']='other.gr'; SZ_Logicom_Bridge::work();
+ok(SZ_Logicom_Bridge::job()['status']==='error'&&hash_file('sha256',$path)===$last,'domain change aborts worker without publishing');
+$GLOBALS['host']='staging.onething.gr';
+$fake_lock=array('token'=>'active-test','until'=>time()+180);
+add_option(SZ_Logicom_Bridge::LOCK,$fake_lock,'',false);
+$release=new ReflectionMethod(SZ_Logicom_Bridge::class,'release');
+$release->invoke(null,array('token'=>'old-owner','until'=>time()-10));
+ok(get_option(SZ_Logicom_Bridge::LOCK)===$fake_lock,'old worker cannot release newer lock');
+$release->invoke(null,$fake_lock);
+add_option(SZ_Logicom_Bridge::LOCK,array('token'=>'stale','until'=>time()-1),'',false);
+SZ_Logicom_Bridge::start(); ok(SZ_Logicom_Bridge::job()['status']==='running','stale lock recovered'); SZ_Logicom_Bridge::cancel();
+$secrets=array('consumer_key'=>'CK-TEST','consumer_secret'=>'CS-TEST','access_key'=>str_repeat('k',32),'iv_base64'=>base64_encode(str_repeat('i',16)));
+$blob=SZ_Logicom_Vault::seal($secrets); ok(!str_contains($blob,'CK-TEST')&&SZ_Logicom_Vault::open($blob)===$secrets,'vault encryption roundtrip');
+rejects(static function()use($blob){SZ_Logicom_Vault::open(substr($blob,0,20).'A'.substr($blob,21));},'vault tamper rejected');
+$config=array_merge($secrets,array('mode'=>'staging','scenario'=>'base','interval'=>0,'customer_id'=>'1422','key_encoding'=>'raw','signature_confirmed'=>1,'replace_keys'=>1));
+$GLOBALS['env']='production'; rejects(static function()use($config){SZ_Logicom_Bridge::save($config);},'production WP staging locked');
+$GLOBALS['env']='staging';
+rejects(static function()use($config){$c=$config;$c['signature_confirmed']=0;SZ_Logicom_Bridge::save($c);},'unconfirmed signing blocked');
+SZ_Logicom_Bridge::save($config); ok(!$GLOBALS['http_calls'],'saving never calls API');
+queue_response('VG9rZW4='); queue_response(array('StatusCode'=>1,'Status'=>'OK','Message'=>SZ_Logicom_Catalog::demo(),'NextItemNo'=>''));
+complete(); ok(count($GLOBALS['http_calls'])===2,'staging token and products fetched');
+foreach($GLOBALS['http_calls'] as $call) ok(str_starts_with($call['url'],SZ_Logicom_API::BASE)&&$call['args']['redirection']===0&&$call['args']['sslverify']===true,'only fixed staging HTTPS, no redirects');
+$call=$GLOBALS['http_calls'][0]; $t=$call['args']['headers']['Timestamp'];
+$expected=base64_encode(openssl_encrypt('CK-TEST1422'.$t.';CS-TEST','aes-256-cbc',str_repeat('k',32),OPENSSL_RAW_DATA,str_repeat('i',16)));
+ok($call['args']['headers']['GenerateSignature']===$expected,'token signing follows documented concatenation');
+$stagehash=hash_file('sha256',$path);
+SZ_Logicom_Bridge::start(); queue_response('VG9rZW4='); queue_response(array('StatusCode'=>1,'Status'=>'OK','Message'=>array(),'NextItemNo'=>'')); SZ_Logicom_Bridge::work();
+ok(SZ_Logicom_Bridge::job()['status']==='error'&&hash_file('sha256',$path)===$stagehash,'empty response preserves prior XML');
+SZ_Logicom_Bridge::start(); queue_response('unauthorized',401); SZ_Logicom_Bridge::work();
+ok(SZ_Logicom_Bridge::job()['status']==='error'&&hash_file('sha256',$path)===$stagehash,'401 preserves XML');
+SZ_Logicom_Bridge::start(); queue_response('rate limited',429); SZ_Logicom_Bridge::work();
+$j=SZ_Logicom_Bridge::job(); ok($j['status']==='running'&&$j['attempts']===1&&$j['retry_at']>time(),'429 backs off');
+SZ_Logicom_Bridge::work(); ok(wp_next_scheduled(SZ_Logicom_Bridge::WORKER)===$j['retry_at'],'retry stays scheduled on early tick'); SZ_Logicom_Bridge::cancel();
+SZ_Logicom_Bridge::start(); $bad=SZ_Logicom_Catalog::demo(); $bad[]=$bad[0]; queue_response('VG9rZW4='); queue_response(array('StatusCode'=>1,'Status'=>'OK','Message'=>$bad)); SZ_Logicom_Bridge::work();
+ok(SZ_Logicom_Bridge::job()['status']==='error'&&hash_file('sha256',$path)===$stagehash,'duplicate SKU preserves XML');
+SZ_Logicom_Bridge::start();
+foreach(array(1,2) as $i) { queue_response('VG9rZW4='); queue_response(array('StatusCode'=>1,'Status'=>'OK','Message'=>array(SZ_Logicom_Catalog::demo()[0]),'NextItemNo'=>'same-cursor')); SZ_Logicom_Bridge::work(); }
+ok(SZ_Logicom_Bridge::job()['status']==='error'&&hash_file('sha256',$path)===$stagehash,'repeated cursor aborts safely');
+SZ_Logicom_Bridge::start(); queue_response('VG9rZW4='); queue_response(array('StatusCode'=>1,'Status'=>'OK','Message'=>array(SZ_Logicom_Catalog::demo()[0]))); SZ_Logicom_Bridge::work();
+ok(SZ_Logicom_Bridge::job()['status']==='error'&&hash_file('sha256',$path)===$stagehash,'catalog shrink below fifty percent blocked');
+SZ_Logicom_Bridge::start(); queue_response('VG9rZW4='); queue_response('<html>Error</html>'); SZ_Logicom_Bridge::work();
+ok(SZ_Logicom_Bridge::job()['status']==='error'&&hash_file('sha256',$path)===$stagehash,'malformed response keeps XML');
+$backup=file_get_contents($path);file_put_contents($path,'<root><item>foreign file</item></root>');
+SZ_Logicom_Bridge::save(array('mode'=>'demo','scenario'=>'base','interval'=>0));
+SZ_Logicom_Bridge::start(); for($i=0;$i<3;$i++)SZ_Logicom_Bridge::work();
+ok(SZ_Logicom_Bridge::job()['status']==='error'&&file_get_contents($path)==='<root><item>foreign file</item></root>','foreign XML never overwritten'); file_put_contents($path,$backup);
+rejects(static function(){SZ_Logicom_Catalog::number('1,234');},'ambiguous numeric input rejected');
+rejects(static function(){SZ_Logicom_Catalog::number('-5');},'negative price rejected');
+rejects(static function(){SZ_Logicom_Catalog::number('1.5',true);},'fraction stock rejected');
+$GLOBALS['cap']=false; rejects(static function(){SZ_Logicom_Admin::overview();},'admin view capability protected'); rejects(static function(){SZ_Logicom_Admin::tick();},'AJAX capability protected'); $GLOBALS['cap']=true;
+$GLOBALS['nonce_ok']=false; rejects(static function(){SZ_Logicom_Admin::tick();},'AJAX CSRF protected'); $GLOBALS['nonce_ok']=true;
+$logs=json_encode(SZ_Logicom_Bridge::logs()); ok(!str_contains($logs,'CK-TEST')&&!str_contains($logs,'VG9rZW4='),'logs contain no credentials or tokens');
+SZ_Logicom_Bridge::deactivate(); ok(hash_file('sha256',$path)===$stagehash&&!wp_next_scheduled(SZ_Logicom_Bridge::WORKER),'deactivation preserves file and clears worker');
+echo 'PASS: '.$count." assertions (WordPress harness, PHP ".PHP_VERSION.").\n";

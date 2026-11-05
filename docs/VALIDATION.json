@@ -1,0 +1,39 @@
+{
+  "version": "0.1.0-preview.1",
+  "date": "2026-11-05",
+  "harness_assertions": 73,
+  "real_wordpress_assertions": 10,
+  "wordpress": "7.1.4",
+  "php": "8.4.27",
+  "database": "SQLite",
+  "admin_render_and_coexistence": "passed both plugin load orders",
+  "php_syntax": "passed",
+  "javascript_syntax": "passed",
+  "browser_e2e": "not completed: Chromium blocked by runtime",
+  "live_logicom_api": "not tested; no credentials",
+  "customer_server_installation": "not performed",
+  "production_endpoint": "not present",
+  "licensing": "offline RSA-3072 SHA-256, exact domains, no online activation or ionCube",
+  "packages": [
+    {
+      "file": "sz-logicom-bridge-0.1.0-preview.1-brandshop.zip",
+      "sha256": "0a3b7c1e63f58ac724faa4932bc0c9890c3e1bf8bdc6aaffcd864925acad524c",
+      "domains": [
+        "brandshop.gr",
+        "www.brandshop.gr",
+        "staging.brandshop.gr"
+      ],
+      "license_id": "SZ-LGC-316AC4796893BED1"
+    },
+    {
+      "file": "sz-logicom-bridge-0.1.0-preview.1-onething.zip",
+      "sha256": "68fd95addafe196de67b58e07165cc010227d7ad7b521466f76cd923d335dff8",
+      "domains": [
+        "onething.gr",
+        "www.onething.gr",
+        "staging.onething.gr"
+      ],
+      "license_id": "SZ-LGC-7E4ABB24BFCC27E6"
+    }
+  ]
+}

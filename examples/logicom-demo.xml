@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root generator="sz-logicom-bridge" version="0.1.0-preview.1" environment="demo" test_data="1" generated_at="2026-11-05T12:42:30+00:00">
+ <item>
+  <product_code>DEMO-LGC-001</product_code>
+  <sku>DEMO-LGC-001</sku>
+  <name>DEMO Laptop 15″</name>
+  <description>Συνθετικό προϊόν για δοκιμή. Δεν αποτελεί εμπορικό δεδομένο της Logicom.</description>
+  <manufacturer>DEMO BRAND</manufacturer>
+  <category>Demo Hardware</category>
+  <barcode>0000000000000</barcode>
+  <warranty>24 Months</warranty>
+  <is_esd>0</is_esd>
+  <is_eu_item>0</is_eu_item>
+  <price_excl_vat>85.00</price_excl_vat>
+  <vat>24.00</vat>
+  <recycle_tax>0.10</recycle_tax>
+  <currency>EUR</currency>
+  <quantity>0</quantity>
+  <special_price></special_price>
+  <special_start></special_start>
+  <special_end></special_end>
+  <images/>
+  <specifications>
+   <specification>
+    <name>Περιβάλλον</name>
+    <value>DEMO &amp; TEST &lt;μόνο&gt;</value>
+   </specification>
+  </specifications>
+  <variants/>
+  <incoming/>
+  <volume_prices/>
+ </item>
+ <item>
+  <product_code>DEMO-LGC-002</product_code>
+  <sku>DEMO-LGC-002</sku>
+  <name>DEMO Monitor 27″</name>
+  <description>Συνθετικό προϊόν για δοκιμή. Δεν αποτελεί εμπορικό δεδομένο της Logicom.</description>
+  <manufacturer>DEMO BRAND</manufacturer>
+  <category>Demo Hardware</category>
+  <barcode>0000000000001</barcode>
+  <warranty>24 Months</warranty>
+  <is_esd>0</is_esd>
+  <is_eu_item>0</is_eu_item>
+  <price_excl_vat>130.00</price_excl_vat>
+  <vat>24.00</vat>
+  <recycle_tax>0.10</recycle_tax>
+  <currency>EUR</currency>
+  <quantity>15</quantity>
+  <special_price></special_price>
+  <special_start></special_start>
+  <special_end></special_end>
+  <images/>
+  <specifications>
+   <specification>
+    <name>Περιβάλλον</name>
+    <value>DEMO &amp; TEST &lt;μόνο&gt;</value>
+   </specification>
+  </specifications>
+  <variants/>
+  <incoming>
+   <delivery>
+    <quantity>20</quantity>
+    <delivery_date>20-12-2026</delivery_date>
+   </delivery>
+  </incoming>
+  <volume_prices/>
+ </item>
+ <item>
+  <product_code>DEMO-LGC-003</product_code>
+  <sku>DEMO-LGC-003</sku>
+  <name>DEMO Router Wi‑Fi</name>
+  <description>Συνθετικό προϊόν για δοκιμή. Δεν αποτελεί εμπορικό δεδομένο της Logicom.</description>
+  <manufacturer>DEMO BRAND</manufacturer>
+  <category>Demo Hardware</category>
+  <barcode>0000000000002</barcode>
+  <warranty>24 Months</warranty>
+  <is_esd>0</is_esd>
+  <is_eu_item>0</is_eu_item>
+  <price_excl_vat>170.00</price_excl_vat>
+  <vat>24.00</vat>
+  <recycle_tax>0.10</recycle_tax>
+  <currency>EUR</currency>
+  <quantity>6</quantity>
+  <special_price></special_price>
+  <special_start></special_start>
+  <special_end></special_end>
+  <images/>
+  <specifications>
+   <specification>
+    <name>Περιβάλλον</name>
+    <value>DEMO &amp; TEST &lt;μόνο&gt;</value>
+   </specification>
+  </specifications>
+  <variants/>
+  <incoming/>
+  <volume_prices/>
+ </item>
+ <item>
+  <product_code>DEMO-LGC-004</product_code>
+  <sku>DEMO-LGC-004</sku>
+  <name>DEMO Keyboard &amp; Mouse</name>
+  <description>Συνθετικό προϊόν για δοκιμή. Δεν αποτελεί εμπορικό δεδομένο της Logicom.</description>
+  <manufacturer>DEMO BRAND</manufacturer>
+  <category>Demo Hardware</category>
+  <barcode>0000000000003</barcode>
+  <warranty>24 Months</warranty>
+  <is_esd>0</is_esd>
+  <is_eu_item>0</is_eu_item>
+  <price_excl_vat>210.00</price_excl_vat>
+  <vat>24.00</vat>
+  <recycle_tax>0.10</recycle_tax>
+  <currency>EUR</currency>
+  <quantity>9</quantity>
+  <special_price></special_price>
+  <special_start></special_start>
+  <special_end></special_end>
+  <images/>
+  <specifications>
+   <specification>
+    <name>Περιβάλλον</name>
+    <value>DEMO &amp; TEST &lt;μόνο&gt;</value>
+   </specification>
+  </specifications>
+  <variants/>
+  <incoming/>
+  <volume_prices/>
+ </item>
+ <item>
+  <product_code>DEMO-LGC-005</product_code>
+  <sku>DEMO-LGC-005</sku>
+  <name>DEMO Software License</name>
+  <description>Συνθετικό προϊόν για δοκιμή. Δεν αποτελεί εμπορικό δεδομένο της Logicom.</description>
+  <manufacturer>DEMO BRAND</manufacturer>
+  <category>Software</category>
+  <barcode>0000000000004</barcode>
+  <warranty>24 Months</warranty>
+  <is_esd>1</is_esd>
+  <is_eu_item>0</is_eu_item>
+  <price_excl_vat>250.00</price_excl_vat>
+  <vat>24.00</vat>
+  <recycle_tax>0.10</recycle_tax>
+  <currency>EUR</currency>
+  <quantity>12</quantity>
+  <special_price>200.00</special_price>
+  <special_start>01-11-2026</special_start>
+  <special_end>30-11-2026</special_end>
+  <images/>
+  <specifications>
+   <specification>
+    <name>Περιβάλλον</name>
+    <value>DEMO &amp; TEST &lt;μόνο&gt;</value>
+   </specification>
+  </specifications>
+  <variants/>
+  <incoming/>
+  <volume_prices/>
+ </item>
+ <item>
+  <product_code>DEMO-LGC-007</product_code>
+  <sku>DEMO-LGC-007</sku>
+  <name>DEMO Νέο Access Point</name>
+  <description>Συνθετικό προϊόν για δοκιμή. Δεν αποτελεί εμπορικό δεδομένο της Logicom.</description>
+  <manufacturer>DEMO BRAND</manufacturer>
+  <category>Demo Hardware</category>
+  <barcode>0000000000002</barcode>
+  <warranty>24 Months</warranty>
+  <is_esd>0</is_esd>
+  <is_eu_item>0</is_eu_item>
+  <price_excl_vat>170.00</price_excl_vat>
+  <vat>24.00</vat>
+  <recycle_tax>0.10</recycle_tax>
+  <currency>EUR</currency>
+  <quantity>6</quantity>
+  <special_price></special_price>
+  <special_start></special_start>
+  <special_end></special_end>
+  <images/>
+  <specifications>
+   <specification>
+    <name>Περιβάλλον</name>
+    <value>DEMO &amp; TEST &lt;μόνο&gt;</value>
+   </specification>
+  </specifications>
+  <variants/>
+  <incoming/>
+  <volume_prices/>
+ </item>
+</root>
