@@ -1,6 +1,6 @@
 # Social Zeal — Logicom XML Bridge
 
-Current imported source: **0.1.0-preview.1** — test preview.
+Review candidate **1.0.3-rc.1**. New installations default to offline Demo. See the [API audit and connection check](docs/PRODUCTION_CHECK.md).
 
 | Location | Purpose |
 | --- | --- |

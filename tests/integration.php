@@ -9,7 +9,7 @@ function queue_response($body,$code=200) { $GLOBALS['http_queue'][]=array('body'
 function delete_tree($path) { if (!is_dir($path)) return; foreach(scandir($path) as $p) { if($p==='.'||$p==='..') continue; $s=$path.'/'.$p; if(is_dir($s)) delete_tree($s); else unlink($s); } rmdir($path); }
 delete_tree(__DIR__.'/runtime');
 SZ_Logicom_Bridge::activate();
-ok(SZ_Logicom_Bridge::settings()['mode']==='demo','default Demo');
+ok(SZ_Logicom_Bridge::settings()['mode']==='demo','new installations default to offline demo');
 ok(SZ_Logicom_Bridge::settings()['interval']===0,'default manual');
 ok(SZ_Logicom_License::current()['valid'],'domain license accepted');
 ok(SZ_Logicom_License::validate(__DIR__.'/../licenses/brandshop.json','staging.brandshop.gr')['valid'],'brandshop staging license');
@@ -24,6 +24,7 @@ foreach(array(array('expires_at'=>time()-1),array('product_id'=>'sz-oktabit-xml'
  $raw=json_encode(array_merge($original,$change)); openssl_sign($raw,$sig,$key,OPENSSL_ALGO_SHA256); file_put_contents(__DIR__.'/runtime/signed-bad.json',json_encode(array('format'=>'social-zeal-license-v1','algorithm'=>'RSA-SHA256','payload'=>base64_encode($raw),'signature'=>base64_encode($sig))));
  ok(!SZ_Logicom_License::validate(__DIR__.'/runtime/signed-bad.json','onething.gr')['valid'],'signed expired/wrong scope/future rejected');
 }
+SZ_Logicom_Bridge::save(array('mode'=>'demo','scenario'=>'base','interval'=>0));
 ok(str_contains(SZ_Logicom_Bridge::test(),'Demo'),'demo connection check');
 ok(!$GLOBALS['http_calls'],'no external calls in demo');
 complete();
@@ -64,7 +65,7 @@ SZ_Logicom_Bridge::start(); ok(SZ_Logicom_Bridge::job()['status']==='running','s
 $secrets=array('consumer_key'=>'CK-TEST','consumer_secret'=>'CS-TEST','access_key'=>str_repeat('k',32),'iv_base64'=>base64_encode(str_repeat('i',16)));
 $blob=SZ_Logicom_Vault::seal($secrets); ok(!str_contains($blob,'CK-TEST')&&SZ_Logicom_Vault::open($blob)===$secrets,'vault encryption roundtrip');
 rejects(static function()use($blob){SZ_Logicom_Vault::open(substr($blob,0,20).'A'.substr($blob,21));},'vault tamper rejected');
-$config=array_merge($secrets,array('mode'=>'staging','scenario'=>'base','interval'=>0,'customer_id'=>'1422','key_encoding'=>'raw','signature_confirmed'=>1,'replace_keys'=>1));
+$config=array_merge($secrets,array('mode'=>'staging','scenario'=>'base','interval'=>0,'customer_id'=>'1422','key_encoding'=>'raw','signature_profile'=>'custom_iv','signature_confirmed'=>1,'replace_keys'=>1));
 $GLOBALS['env']='production'; rejects(static function()use($config){SZ_Logicom_Bridge::save($config);},'production WP staging locked');
 $GLOBALS['env']='staging';
 rejects(static function()use($config){$c=$config;$c['signature_confirmed']=0;SZ_Logicom_Bridge::save($c);},'unconfirmed signing blocked');

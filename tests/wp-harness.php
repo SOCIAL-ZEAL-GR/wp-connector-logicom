@@ -1,7 +1,7 @@
 <?php
 /** Deterministic WordPress doubles. This is NOT a substitute for a real WordPress staging install. */
 define('ABSPATH', __DIR__ . '/site/');
-define('SZ_TEST_UPLOADS', __DIR__ . '/runtime/uploads');
+if (!defined('SZ_TEST_UPLOADS')) define('SZ_TEST_UPLOADS', __DIR__ . '/runtime/uploads');
 $GLOBALS['opts'] = array(); $GLOBALS['hooks'] = array(); $GLOBALS['cron'] = array(); $GLOBALS['transients'] = array();
 $GLOBALS['host'] = 'staging.onething.gr'; $GLOBALS['env'] = 'staging'; $GLOBALS['cap'] = true; $GLOBALS['nonce_ok'] = true;
 $GLOBALS['http_queue'] = array(); $GLOBALS['http_calls'] = array(); $GLOBALS['menu'] = array(); $GLOBALS['submenu'] = array();
@@ -16,13 +16,14 @@ class FakeDB {
 $GLOBALS['wpdb'] = new FakeDB();
 function get_option($k, $default = false) { return $GLOBALS['opts'][$k] ?? $default; }
 function add_option($k, $v, $unused = '', $autoload = null) { if (array_key_exists($k, $GLOBALS['opts'])) return false; $GLOBALS['opts'][$k] = $v; return true; }
-function update_option($k, $v, $autoload = null) { $GLOBALS['opts'][$k] = $v; return true; }
+function update_option($k, $v, $autoload = null) { if (($GLOBALS['fail_option'] ?? '') === $k) return false; $GLOBALS['opts'][$k] = $v; return true; }
 function wp_cache_delete(...$args) {}
 function maybe_serialize($v) { return serialize($v); }
 function wp_salt($v) { return 'TEST_ONLY_SALT_NOT_A_PRODUCTION_SECRET_' . $v; }
 function wp_json_encode($v, $flags = 0) { return json_encode($v, $flags | JSON_THROW_ON_ERROR); }
 function wp_generate_uuid4() { $r = bin2hex(random_bytes(16)); return substr($r,0,8).'-'.substr($r,8,4).'-'.substr($r,12,4).'-'.substr($r,16,4).'-'.substr($r,20); }
 function wp_get_environment_type() { return $GLOBALS['env']; }
+function is_ssl() { return $GLOBALS['ssl'] ?? true; }
 function get_temp_dir() { return __DIR__ . '/runtime/private/'; }
 function wp_mkdir_p($p) { return is_dir($p) || mkdir($p, 0777, true); }
 function wp_upload_dir() { return array('basedir' => SZ_TEST_UPLOADS, 'baseurl' => 'https://' . $GLOBALS['host'] . '/wp-content/uploads', 'error' => false); }

@@ -7,3 +7,4 @@ private/*private*.pem
 build/
 dist/
 *.zip
+tests/runtime/
