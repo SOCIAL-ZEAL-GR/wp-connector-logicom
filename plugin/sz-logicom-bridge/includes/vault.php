@@ -5,7 +5,7 @@ final class SZ_Logicom_Vault {
     private static function key() {
         return hash('sha256', wp_salt('auth') . '|sz-logicom-bridge-v1', true);
     }
-    public static function seal($data) {
+    public static function seal(#[SensitiveParameter] $data) {
         if (!function_exists('openssl_encrypt')) throw new RuntimeException('Απαιτείται OpenSSL.');
         $iv = random_bytes(12);
         $tag = '';
@@ -13,7 +13,7 @@ final class SZ_Logicom_Vault {
         if ($cipher === false) throw new RuntimeException('Αποτυχία προστασίας στοιχείων σύνδεσης.');
         return base64_encode($iv . $tag . $cipher);
     }
-    public static function open($value) {
+    public static function open(#[SensitiveParameter] $value) {
         if ($value === '') return array();
         if (!function_exists('openssl_decrypt')) throw new RuntimeException('Απαιτείται OpenSSL.');
         $raw = base64_decode($value, true);

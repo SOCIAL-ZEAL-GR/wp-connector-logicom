@@ -2,6 +2,11 @@
   'use strict';
   const app = document.querySelector('.sz-logicom');
   if (!app) return;
+  const activation = app.querySelector('form input[name="verb"][value="bootstrap"]')?.form;
+  activation?.addEventListener('submit', () => {
+    const submit = activation.querySelector('button[type="submit"],button:not([type])');
+    if (submit) { submit.disabled = true; submit.textContent = 'Γίνεται εφάπαξ ανάκτηση…'; }
+  });
   const copy = document.getElementById('sz-lg-copy');
   copy?.addEventListener('click', async () => {
     const field = document.getElementById('sz-lg-url');

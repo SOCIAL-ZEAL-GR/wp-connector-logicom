@@ -10,10 +10,12 @@ final class SZ_Logicom_Bridge {
     const WORKER = 'sz_logicom_worker';
     const TIMER = 'sz_logicom_timer';
     public static function defaults() {
-        return array('mode' => 'demo', 'scenario' => 'base', 'interval' => 0, 'customer_id' => '', 'key_encoding' => 'raw', 'signature_confirmed' => false, 'vault' => '');
+        return array('mode' => 'demo', 'scenario' => 'base', 'interval' => 0, 'server_ip' => '', 'customer_id' => '', 'key_encoding' => 'raw', 'signature_profile' => 'logicom_php', 'signature_confirmed' => false, 'vault' => '');
     }
     public static function settings($secrets = false) {
-        $s = array_merge(self::defaults(), (array) get_option(self::OPT, array()));
+        $stored = (array) get_option(self::OPT, array());
+        $s = array_merge(self::defaults(), $stored);
+        if (!array_key_exists('signature_profile', $stored) && !empty($stored['vault'])) $s['signature_profile'] = 'custom_iv';
         if ($secrets && $s['vault'] !== '') $s = array_merge($s, SZ_Logicom_Vault::open($s['vault']));
         return $s;
     }
@@ -51,10 +53,12 @@ final class SZ_Logicom_Bridge {
     }
     public static function reschedule() {
         wp_clear_scheduled_hook(self::TIMER);
-        $minutes = (int) self::settings()['interval'];
+        $s = self::settings();
+        if ($s['mode'] === 'production' && !SZ_Logicom_API::production_allowed()) return;
+        $minutes = (int) $s['interval'];
         if (in_array($minutes, array(5, 15, 30, 60, 720), true)) wp_schedule_event(time() + $minutes * 60, 'sz_logicom_' . $minutes, self::TIMER);
     }
-    public static function save($input) {
+    public static function save(#[SensitiveParameter] $input) {
         SZ_Logicom_License::assert_valid();
         $lock = self::acquire();
         if (!$lock) throw new RuntimeException('Εκτελείται εργασία. Δοκιμάστε ξανά σε λίγο.');
@@ -62,14 +66,19 @@ final class SZ_Logicom_Bridge {
             if ((self::job()['status'] ?? '') === 'running') throw new RuntimeException('Περιμένετε ή ακυρώστε την εργασία πριν αλλάξετε ρυθμίσεις.');
             $old = self::settings();
             $s = self::defaults();
-            $s['mode'] = ($input['mode'] ?? '') === 'staging' ? 'staging' : 'demo';
+            $s['mode'] = in_array($input['mode'] ?? '', array('demo', 'staging', 'production'), true) ? $input['mode'] : $old['mode'];
             $s['scenario'] = ($input['scenario'] ?? '') === 'changed' ? 'changed' : 'base';
             $minutes = (int) ($input['interval'] ?? 0);
             if (!in_array($minutes, array(0, 5, 15, 30, 60, 720), true)) throw new RuntimeException('Μη έγκυρο διάστημα ενημέρωσης.');
             $s['interval'] = $minutes;
+            $server_ip = $input['server_ip'] ?? $old['server_ip'];
+            if (!is_string($server_ip)) throw new RuntimeException('Το Server IP πρέπει να είναι μία διεύθυνση IPv4 ή IPv6.');
+            $s['server_ip'] = trim($server_ip);
+            if ($s['server_ip'] !== '' && filter_var($s['server_ip'], FILTER_VALIDATE_IP) === false) throw new RuntimeException('Μη έγκυρο Server IP. Συμπληρώστε μία IPv4 ή IPv6, χωρίς URL, θύρα ή subnet.');
             $s['customer_id'] = trim((string) ($input['customer_id'] ?? ''));
             if ($s['customer_id'] !== '' && !preg_match('/^\d{1,20}$/D', $s['customer_id'])) throw new RuntimeException('Το CustomerId πρέπει να αποτελείται από ψηφία.');
             $s['key_encoding'] = ($input['key_encoding'] ?? '') === 'base64' ? 'base64' : 'raw';
+            $s['signature_profile'] = ($input['signature_profile'] ?? $old['signature_profile']) === 'custom_iv' ? 'custom_iv' : 'logicom_php';
             $s['signature_confirmed'] = !empty($input['signature_confirmed']);
             $secret_names = array('consumer_key', 'consumer_secret', 'access_key', 'iv_base64');
             $replacing = !empty($input['replace_keys']);
@@ -77,13 +86,13 @@ final class SZ_Logicom_Bridge {
                 $keys = array();
                 foreach ($secret_names as $k) {
                     $keys[$k] = trim((string) ($input[$k] ?? ''));
-                    if ($keys[$k] === '' || strlen($keys[$k]) > 4096 || preg_match('/[\x00-\x1F]/', $keys[$k])) throw new RuntimeException('Για αντικατάσταση κλειδιών συμπληρώστε και τα τέσσερα πεδία.');
+                    if (($keys[$k] === '' && ($k !== 'iv_base64' || $s['signature_profile'] === 'custom_iv')) || strlen($keys[$k]) > 4096 || preg_match('/[\x00-\x1F]/', $keys[$k])) throw new RuntimeException('Συμπληρώστε τα τρία κλειδιά και, για προσαρμοσμένο προφίλ, το IV.');
                 }
                 $s['vault'] = SZ_Logicom_Vault::seal($keys);
             } else $s['vault'] = $old['vault'];
             if (!empty($input['clear_keys'])) { $s['vault'] = ''; $s['signature_confirmed'] = false; }
-            if ($s['mode'] === 'staging') {
-                if (!self::staging_allowed()) throw new RuntimeException('Ορίστε το WordPress ως staging ή το SZ_LOGICOM_ALLOW_STAGING=true στο δοκιμαστικό wp-config.php.');
+            if ($s['mode'] === 'staging' && !self::staging_allowed()) throw new RuntimeException('Ορίστε το WordPress ως staging ή το SZ_LOGICOM_ALLOW_STAGING=true στο δοκιμαστικό wp-config.php.');
+            if ($s['mode'] !== 'demo' && $s['vault'] !== '' && $s['customer_id'] !== '') {
                 $expanded = array_merge($s, SZ_Logicom_Vault::open($s['vault']));
                 new SZ_Logicom_API($expanded); // Validate locally; no network calls while saving.
             }
@@ -104,14 +113,14 @@ final class SZ_Logicom_Bridge {
         array_unshift($logs, array_merge(array('time' => time(), 'status' => $status, 'message' => $message), $extra));
         self::put(self::LOGS, array_slice($logs, 0, 200));
     }
-    private static function acquire() {
+    public static function acquire() {
         $now = time();
         $old = get_option(self::LOCK, null);
         if ($old !== null && is_array($old) && (int) $old['until'] < $now) self::release($old);
         $v = array('token' => wp_generate_uuid4(), 'until' => $now + 180);
         return add_option(self::LOCK, $v, '', false) ? $v : false;
     }
-    private static function release($value) {
+    public static function release($value) {
         global $wpdb;
         // Compare-and-delete prevents an old worker from deleting a newer worker's lock.
         $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::LOCK, maybe_serialize($value)));
@@ -128,7 +137,8 @@ final class SZ_Logicom_Bridge {
             if ((self::job()['status'] ?? '') === 'running') throw new RuntimeException('Υπάρχει ήδη συγχρονισμός σε εξέλιξη.');
             if (!class_exists('XMLWriter') || !class_exists('XMLReader')) throw new RuntimeException('Απαιτούνται οι επεκτάσεις PHP XMLWriter και XMLReader.');
             $s = self::settings(true);
-            if ($s['mode'] === 'staging') new SZ_Logicom_API($s);
+            if ($s['mode'] === 'production' && !SZ_Logicom_API::production_allowed()) throw new RuntimeException('Ο συγχρονισμός Production API είναι κλειδωμένος στη ρύθμιση του server.');
+            if ($s['mode'] !== 'demo') new SZ_Logicom_API($s);
             $id = str_replace('-', '', wp_generate_uuid4());
             $work = self::private_base() . '/' . $id;
             if (!wp_mkdir_p($work)) throw new RuntimeException('Δεν δημιουργείται ο προσωρινός φάκελος.');
@@ -139,16 +149,26 @@ final class SZ_Logicom_Bridge {
         } finally { self::release($lock); }
     }
     public static function automatic() {
+        if (self::settings()['mode'] === 'production' && !SZ_Logicom_API::production_allowed()) return;
         if ((self::job()['status'] ?? '') === 'running') { self::work(); return; }
         try { self::start(); } catch (Throwable $e) { self::log('error', $e->getMessage()); }
     }
     public static function test() {
         SZ_Logicom_License::assert_valid();
-        $s = self::settings(true);
-        $rows = $s['mode'] === 'demo' ? SZ_Logicom_Catalog::demo($s['scenario']) : (new SZ_Logicom_API($s))->page()['rows'];
-        if (!$rows) throw new RuntimeException('Το δείγμα καταλόγου είναι κενό.');
-        foreach ($rows as $row) SZ_Logicom_Catalog::normalize($row);
-        return $s['mode'] === 'demo' ? 'Το Demo είναι έτοιμο. Δεν έγινε καμία εξωτερική κλήση.' : 'Επιτυχής δοκιμή της πρώτης σελίδας Logicom Staging. Δεν δημοσιεύτηκε XML.';
+        $lock = self::acquire();
+        if (!$lock) throw new RuntimeException('Εκτελείται ήδη άλλη εργασία Logicom.');
+        try {
+            if ((self::job()['status'] ?? '') === 'running') throw new RuntimeException('Ολοκληρώστε ή ακυρώστε τον συγχρονισμό πριν από τον έλεγχο σύνδεσης.');
+            $s = self::settings(true);
+            $rows = $s['mode'] === 'demo' ? SZ_Logicom_Catalog::demo($s['scenario']) : (new SZ_Logicom_API($s))->connection_sample()['rows'];
+            if (!$rows) throw new RuntimeException('Το δείγμα καταλόγου είναι κενό.');
+            foreach ($rows as $row) SZ_Logicom_Catalog::normalize($row);
+            return $s['mode'] === 'demo'
+                ? 'Το Demo είναι έτοιμο. Δεν έγινε καμία εξωτερική κλήση.'
+                : 'Επιτυχής δοκιμή της πρώτης σελίδας Logicom (' . $s['mode'] . '). Δεν δημοσιεύτηκε XML.';
+        } finally {
+            self::release($lock);
+        }
     }
     private static function write($path, $data) {
         if (file_put_contents($path, $data, LOCK_EX) !== strlen($data)) throw new RuntimeException('Αποτυχία εγγραφής αρχείου. Το προηγούμενο XML διατηρήθηκε.');
@@ -162,7 +182,7 @@ final class SZ_Logicom_Bridge {
             if (!$j || $j['status'] !== 'running') return;
             if ((int) ($j['retry_at'] ?? 0) > time()) { self::schedule($j['retry_at']); return; }
             SZ_Logicom_License::assert_valid();
-            if ($j['pages'] >= 10000 || time() - $j['started'] > 86400) throw new RuntimeException('Υπέρβαση ορίου δοκιμαστικού συγχρονισμού.');
+            if ($j['pages'] >= 10000 || time() - $j['started'] > 86400) throw new RuntimeException('Υπέρβαση ορίου συγχρονισμού.');
             if (!is_dir(self::workdir($j))) throw new RuntimeException('Χάθηκε ο προσωρινός κατάλογος. Ξεκινήστε νέα λήψη.');
             $s = self::settings(true);
             if ($j['mode'] !== $s['mode']) throw new RuntimeException('Οι ρυθμίσεις άλλαξαν κατά τον συγχρονισμό.');
@@ -178,7 +198,7 @@ final class SZ_Logicom_Bridge {
             foreach ($result['rows'] as $row) $rows[] = SZ_Logicom_Catalog::normalize($row);
             self::write(self::workdir($j) . '/page-' . $j['pages'] . '.json', wp_json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
             $j['pages']++; $j['count'] += count($rows); $j['updated'] = time(); $j['attempts'] = 0; $j['retry_at'] = 0;
-            if ($j['count'] > 100000) throw new RuntimeException('Ο δοκιμαστικός κατάλογος ξεπέρασε τα 100.000 προϊόντα.');
+            if ($j['count'] > 100000) throw new RuntimeException('Ο κατάλογος ξεπέρασε τα 100.000 προϊόντα.');
             $j['cursor'] = $next;
             if ($next !== '') $j['seen']['cursor:' . $next] = true;
             $j['message'] = 'Λήψη ' . $j['count'] . ' προϊόντων σε ' . $j['pages'] . ' σελίδες.';
@@ -192,7 +212,7 @@ final class SZ_Logicom_Bridge {
             self::put(self::JOB, $j);
         } catch (SZ_Logicom_Retry $e) {
             $j['attempts']++;
-            if ($j['attempts'] > 3) self::fail($j, 'Το Staging API δεν ανταποκρίθηκε μετά από 3 επαναλήψεις.');
+            if ($j['attempts'] > 3) self::fail($j, 'Το API δεν ανταποκρίθηκε μετά από 3 επαναλήψεις.');
             else {
                 $delay = 60 * (2 ** ($j['attempts'] - 1));
                 $j['retry_at'] = time() + $delay; $j['message'] = 'Προσωρινό σφάλμα API. Νέα προσπάθεια σε ' . $delay . ' δευτερόλεπτα.';
@@ -245,7 +265,7 @@ final class SZ_Logicom_Bridge {
             if (!$xml->openUri($tmp)) throw new RuntimeException('Αποτυχία ανοίγματος προσωρινού XML.');
             $xml->setIndent(true); $xml->startDocument('1.0', 'UTF-8'); $xml->startElement('root');
             $xml->writeAttribute('generator', 'sz-logicom-bridge'); $xml->writeAttribute('version', SZ_LOGICOM_VERSION);
-            $xml->writeAttribute('environment', $j['mode']); $xml->writeAttribute('test_data', '1'); $xml->writeAttribute('generated_at', gmdate('c'));
+            $xml->writeAttribute('environment', $j['mode']); $xml->writeAttribute('test_data', $j['mode'] === 'production' ? '0' : '1'); $xml->writeAttribute('generated_at', gmdate('c'));
             $new = array();
             for ($page = 0; $page < $j['pages']; $page++) {
                 $rows = json_decode((string) file_get_contents(self::workdir($j) . '/page-' . $page . '.json'), true);
